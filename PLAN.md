@@ -1,29 +1,32 @@
 # My Dashboard - Project Brief
 
 ## What is it?
-A single-page analytics dashboard showing monthly business metrics.
-Think Shopify admin or a simple Google Analytics view.
+This is a single-page operations dashboard for FastForward Logistics, a mid-size freight and supply chain company. The dashboard should give leadership a clear view of how the business is performing across shipping volume, delivery reliability, regional execution, and operational exceptions.
+
+It should feel like a modern logistics control center, showing whether the business is scaling efficiently and where issues need attention.
 
 ## Data
 Generate a fake dataset as a JSON file (src/data/metrics.json).
-12 motnhs of data (jan-Dec 2025), each month containing:
-- revenue (dollar amount, trending upward with some variation)
-- visitors (number, seasonal pattern - higher in summer)
-- conversations (percentage, fluctuates between 2-5%)
-- orders (number, correaltes looselt with visitors)
+12 months of data (Jan-Dec 2025), each month containing:
+- shipments (number of freight shipments, trending upward with seasonal variation)
+- on-time delivery rate (percentage, fluctuates around a healthy target)
+- regional volume (split across regions such as North America, Europe, and Asia)
+- open exceptions (number of unresolved shipment issues or delays)
+- average transit time (days, should vary slightly by season and demand)
+- capacity utilization (percentage, showing how busy the network is)
+
+The data should feel realistic for a logistics business, with strong months during peak periods and occasional operational pressure in slower or disrupted periods.
 
 ## Layout (Vuetify)
 - v-app-bar at the top with the dashboard title and a month picker
 - the month picker should default to showing ALL months
-- When a specific month is selected, all cards and charts 
-filter to that month. When "ALL" is slected, show the full year. 
-- Below the app bar: a row of 4 summary cards (v-card) showing 
-the key metrics - revenue, visitors, conversions, orders
-- Below the cards:  a row of 2 charts
-  - Left: Bar chart showing monthly revenue 
+- When a specific month is selected, all cards and charts filter to that month. When "All" is selected, show the full year.
+- Below the app bar: a row of 4 summary cards (v-card) showing the key metrics - revenue, visitors, conversions, and orders
+- Below the cards: a row of 2 charts
+  - Left: Bar chart showing monthly revenue
   - Right: Line chart showing visitors over time
-- Below that: one full-width area chart showing conversions trend
-- use v-container, v-row, v-col, for responsive grid layout
+- Below that: one full-width area chart showing the conversions trend
+- use v-container, v-row, and v-col for a responsive grid layout
 
 ## Interactions
  - Month picker in the app bar filters EVERYTHING - summary cards

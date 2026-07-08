@@ -15,6 +15,8 @@ import {
   Filler,
 } from 'chart.js'
 import metricsData from '../data/metrics.json'
+import MetricCard from '../components/MetricCard.vue'
+import ProgressListCard from '../components/ProgressListCard.vue'
 
 ChartJS.register(
   BarElement,
@@ -30,15 +32,31 @@ ChartJS.register(
 
 interface MetricEntry {
   month: string
-  revenue: number
-  visitors: number
-  conversion: number
-  orders: number
+  shipments: number
+  onTimeDeliveryRate: number
+  regionalVolume: {
+    northAmerica: number
+    europe: number
+    asia: number
+  }
+  openExceptions: number
+  averageTransitTime: number
+  capacityUtilization: number
 }
 
 const metrics = metricsData as MetricEntry[]
 const selectedMonth = ref('All')
 const monthOptions = ['All', ...metrics.map((entry) => entry.month)]
+
+const formatPercent = (value: number) => `${(value * 100).toFixed(1)}%`
+const formatDelta = (current: number, previous: number | null) => {
+  if (previous === null || previous === 0) {
+    return '+0.0%'
+  }
+
+  const delta = ((current - previous) / previous) * 100
+  return `${delta >= 0 ? '+' : ''}${delta.toFixed(1)}%`
+}
 
 const filteredMetrics = computed(() => {
   if (selectedMonth.value === 'All') {
@@ -51,80 +69,82 @@ const filteredMetrics = computed(() => {
 const summaryCards = computed(() => {
   const data = filteredMetrics.value
   if (selectedMonth.value === 'All') {
+    const lastMonth = data[data.length - 1]
+    const previousMonth = data[data.length - 2]
+
     return [
       {
-        label: 'Revenue',
-        value: `$${(data.reduce((sum, item) => sum + item.revenue, 0) / 1000).toFixed(0)}k`,
-        change: '+8.4%',
-        icon: 'cash-multiple',
-        positive: true,
+        label: 'Shipments',
+        value: `${(data.reduce((sum, item) => sum + item.shipments, 0) / 1000).toFixed(0)}k`,
+        change: formatDelta(lastMonth.shipments, previousMonth?.shipments ?? null),
+        icon: 'mdi-truck-fast',
+        positive: lastMonth.shipments >= (previousMonth?.shipments ?? lastMonth.shipments),
       },
       {
-        label: 'Visitors',
-        value: data.reduce((sum, item) => sum + item.visitors, 0).toLocaleString(),
-        change: '+5.1%',
-        icon: 'account-group',
-        positive: true,
+        label: 'On-time delivery',
+        value: formatPercent(data.reduce((sum, item) => sum + item.onTimeDeliveryRate, 0) / data.length),
+        change: formatDelta(lastMonth.onTimeDeliveryRate, previousMonth?.onTimeDeliveryRate ?? null),
+        icon: 'mdi-clock-check-outline',
+        positive: lastMonth.onTimeDeliveryRate >= (previousMonth?.onTimeDeliveryRate ?? lastMonth.onTimeDeliveryRate),
       },
       {
-        label: 'Conversions',
-        value: `${(data.reduce((sum, item) => sum + item.conversion, 0) / data.length * 100).toFixed(1)}%`,
-        change: '-0.2%',
-        icon: 'chart-line',
-        positive: false,
+        label: 'Open exceptions',
+        value: data.reduce((sum, item) => sum + item.openExceptions, 0).toLocaleString(),
+        change: formatDelta(lastMonth.openExceptions, previousMonth?.openExceptions ?? null),
+        icon: 'mdi-alert-circle-outline',
+        positive: lastMonth.openExceptions <= (previousMonth?.openExceptions ?? lastMonth.openExceptions),
       },
       {
-        label: 'Orders',
-        value: data.reduce((sum, item) => sum + item.orders, 0).toLocaleString(),
-        change: '+3.2%',
-        icon: 'shopping-outline',
-        positive: true,
+        label: 'Capacity',
+        value: formatPercent(data.reduce((sum, item) => sum + item.capacityUtilization, 0) / data.length),
+        change: formatDelta(lastMonth.capacityUtilization, previousMonth?.capacityUtilization ?? null),
+        icon: 'mdi-warehouse',
+        positive: lastMonth.capacityUtilization >= (previousMonth?.capacityUtilization ?? lastMonth.capacityUtilization),
       },
     ]
   }
 
   const current = data[0]
   const previous = metrics[metrics.findIndex((item) => item.month === current.month) - 1]
-  const monthDelta = previous ? ((current.revenue - previous.revenue) / previous.revenue) * 100 : 0
 
   return [
     {
-      label: 'Revenue',
-      value: `$${current.revenue.toLocaleString()}`,
-      change: `${monthDelta >= 0 ? '+' : ''}${monthDelta.toFixed(1)}%`,
-      icon: 'cash-multiple',
-      positive: monthDelta >= 0,
+      label: 'Shipments',
+      value: current.shipments.toLocaleString(),
+      change: formatDelta(current.shipments, previous?.shipments ?? null),
+      icon: 'mdi-truck-fast',
+      positive: current.shipments >= (previous?.shipments ?? current.shipments),
     },
     {
-      label: 'Visitors',
-      value: current.visitors.toLocaleString(),
-      change: `${current.visitors >= previous?.visitors ? '+' : ''}${previous ? (((current.visitors - previous.visitors) / previous.visitors) * 100).toFixed(1) : '0.0'}%`,
-      icon: 'account-group',
-      positive: current.visitors >= (previous?.visitors ?? current.visitors),
+      label: 'On-time delivery',
+      value: formatPercent(current.onTimeDeliveryRate),
+      change: formatDelta(current.onTimeDeliveryRate, previous?.onTimeDeliveryRate ?? null),
+      icon: 'mdi-clock-check-outline',
+      positive: current.onTimeDeliveryRate >= (previous?.onTimeDeliveryRate ?? current.onTimeDeliveryRate),
     },
     {
-      label: 'Conversions',
-      value: `${(current.conversion * 100).toFixed(1)}%`,
-      change: `${current.conversion >= (previous?.conversion ?? current.conversion) ? '+' : ''}${previous ? (((current.conversion - previous.conversion) / previous.conversion) * 100).toFixed(1) : '0.0'}%`,
-      icon: 'chart-line',
-      positive: current.conversion >= (previous?.conversion ?? current.conversion),
+      label: 'Open exceptions',
+      value: current.openExceptions.toLocaleString(),
+      change: formatDelta(current.openExceptions, previous?.openExceptions ?? null),
+      icon: 'mdi-alert-circle-outline',
+      positive: current.openExceptions <= (previous?.openExceptions ?? current.openExceptions),
     },
     {
-      label: 'Orders',
-      value: current.orders.toLocaleString(),
-      change: `${current.orders >= (previous?.orders ?? current.orders) ? '+' : ''}${previous ? (((current.orders - previous.orders) / previous.orders) * 100).toFixed(1) : '0.0'}%`,
-      icon: 'shopping-outline',
-      positive: current.orders >= (previous?.orders ?? current.orders),
+      label: 'Capacity',
+      value: formatPercent(current.capacityUtilization),
+      change: formatDelta(current.capacityUtilization, previous?.capacityUtilization ?? null),
+      icon: 'mdi-warehouse',
+      positive: current.capacityUtilization >= (previous?.capacityUtilization ?? current.capacityUtilization),
     },
   ]
 })
 
-const revenueChartData = computed(() => ({
+const shipmentsChartData = computed(() => ({
   labels: filteredMetrics.value.map((item) => item.month.replace(' 2025', '')),
   datasets: [
     {
-      label: 'Revenue',
-      data: filteredMetrics.value.map((item) => item.revenue),
+      label: 'Shipments',
+      data: filteredMetrics.value.map((item) => item.shipments),
       backgroundColor: '#5b7cff',
       borderRadius: 8,
       maxBarThickness: 34,
@@ -132,12 +152,12 @@ const revenueChartData = computed(() => ({
   ],
 }))
 
-const visitorsChartData = computed(() => ({
+const deliveryChartData = computed(() => ({
   labels: filteredMetrics.value.map((item) => item.month.replace(' 2025', '')),
   datasets: [
     {
-      label: 'Visitors',
-      data: filteredMetrics.value.map((item) => item.visitors),
+      label: 'On-time delivery',
+      data: filteredMetrics.value.map((item) => item.onTimeDeliveryRate * 100),
       borderColor: '#42a5f5',
       backgroundColor: 'rgba(66,165,245,0.16)',
       fill: true,
@@ -147,20 +167,58 @@ const visitorsChartData = computed(() => ({
   ],
 }))
 
-const conversionChartData = computed(() => ({
+const exceptionsChartData = computed(() => ({
   labels: filteredMetrics.value.map((item) => item.month.replace(' 2025', '')),
   datasets: [
     {
-      label: 'Conversion rate',
-      data: filteredMetrics.value.map((item) => item.conversion * 100),
-      borderColor: '#66bb6a',
-      backgroundColor: 'rgba(102,187,106,0.22)',
+      label: 'Open exceptions',
+      data: filteredMetrics.value.map((item) => item.openExceptions),
+      borderColor: '#f59e0b',
+      backgroundColor: 'rgba(245,158,11,0.18)',
       fill: true,
       tension: 0.35,
       pointRadius: 3,
     },
   ],
 }))
+
+const regionalPerformance = computed(() => {
+  const data = filteredMetrics.value
+  const totals = data.reduce(
+    (acc, item) => {
+      acc.northAmerica += item.regionalVolume.northAmerica
+      acc.europe += item.regionalVolume.europe
+      acc.asia += item.regionalVolume.asia
+      return acc
+    },
+    { northAmerica: 0, europe: 0, asia: 0 },
+  )
+
+  const total = Object.values(totals).reduce((sum, value) => sum + value, 0)
+
+  return [
+    { name: 'North America', value: totals.northAmerica, percent: Math.round((totals.northAmerica / total) * 100), color: 'indigo' },
+    { name: 'Europe', value: totals.europe, percent: Math.round((totals.europe / total) * 100), color: 'blue' },
+    { name: 'Asia', value: totals.asia, percent: Math.round((totals.asia / total) * 100), color: 'cyan' },
+  ]
+})
+
+const topExceptions = computed(() => {
+  const data = filteredMetrics.value
+  const averageExceptions = data.reduce((sum, item) => sum + item.openExceptions, 0) / data.length
+
+  return [
+    { label: 'Customs holds', count: Math.max(6, Math.round(averageExceptions * 0.28)), severity: 'High' },
+    { label: 'Weather delays', count: Math.max(4, Math.round(averageExceptions * 0.22)), severity: 'Medium' },
+    { label: 'Equipment issues', count: Math.max(3, Math.round(averageExceptions * 0.18)), severity: 'Medium' },
+  ]
+})
+
+const modeMix = computed(() => [
+  { name: 'Road', value: 58, percent: 58, color: 'indigo' },
+  { name: 'Air', value: 24, percent: 24, color: 'blue' },
+  { name: 'Ocean', value: 18, percent: 18, color: 'teal' },
+])
 
 const chartOptions: ChartOptions<'bar'> = {
   responsive: true,
@@ -197,8 +255,13 @@ const areaChartOptions = {
 
 <template>
   <v-app class="dashboard-shell">
-    <v-app-bar flat class="px-4" color="surface">
-      <v-toolbar-title class="text-h6 font-weight-medium">My Dashboard</v-toolbar-title>
+    <v-app-bar flat class="px-4" color="surface" height="76">
+      <v-toolbar-title class="d-flex align-center">
+        <v-avatar color="indigo-darken-2" size="40" class="mr-3">
+          <v-icon icon="mdi-truck-fast" />
+        </v-avatar>
+        <span class="text-subtitle-1 font-weight-bold">FastForward Logistics</span>
+      </v-toolbar-title>
       <v-spacer />
       <v-select
         v-model="selectedMonth"
@@ -217,9 +280,11 @@ const areaChartOptions = {
           <v-col cols="12">
             <div class="hero-block">
               <div>
-                <p class="text-caption text-indigo-accent-2 mb-2">Business overview</p>
-                <h1 class="text-h4 font-weight-bold">Performance for {{ selectedMonth === 'All' ? 'the full year' : selectedMonth }}</h1>
-                <p class="text-body-2 text-medium-emphasis mt-2">A clear view of revenue, traffic, conversion, and orders across the business.</p>
+                <p class="text-caption text-indigo-accent-2 mb-2">Operations overview</p>
+                <h1 class="text-h4 font-weight-bold">Performance for {{ selectedMonth === 'All' ? 'all months' : selectedMonth }}</h1>
+                <p class="text-body-2 text-medium-emphasis mt-2">
+                  {{ selectedMonth === 'All' ? 'A full-year view of shipment volume, delivery performance, exceptions, and network capacity.' : 'A focused monthly snapshot with change versus the previous month.' }}
+                </p>
               </div>
               <v-chip color="indigo" prepend-icon="mdi-trending-up" variant="flat">
                 {{ selectedMonth === 'All' ? 'Annual outlook' : 'Monthly snapshot' }}
@@ -228,46 +293,61 @@ const areaChartOptions = {
           </v-col>
 
           <v-col v-for="card in summaryCards" :key="card.label" cols="12" sm="6" lg="3">
-            <v-card class="summary-card" rounded="xl" elevation="0">
-              <v-card-text class="d-flex align-center justify-space-between">
-                <div>
-                  <div class="text-caption text-medium-emphasis">{{ card.label }}</div>
-                  <div class="text-h5 font-weight-bold mt-2">{{ card.value }}</div>
-                  <div class="d-flex align-center mt-2" :class="card.positive ? 'text-success' : 'text-error'">
-                    <v-icon size="16" class="mr-1">{{ card.positive ? 'mdi-arrow-up' : 'mdi-arrow-down' }}</v-icon>
-                    <span class="text-caption">{{ card.change }} vs previous</span>
+            <MetricCard
+              :label="card.label"
+              :value="card.value"
+              :change="card.change"
+              :icon="card.icon"
+              :positive="card.positive"
+            />
+          </v-col>
+
+          <v-col cols="12" lg="4">
+            <ProgressListCard title="Regional performance" :items="regionalPerformance" />
+          </v-col>
+
+          <v-col cols="12" lg="4">
+            <v-card class="chart-card" rounded="xl" elevation="0">
+              <v-card-title class="px-6 pt-6 pb-4">Top exceptions</v-card-title>
+              <div class="px-6 pb-6">
+                <div v-for="item in topExceptions" :key="item.label" class="d-flex justify-space-between align-center py-2">
+                  <div>
+                    <div class="text-body-2 font-weight-medium">{{ item.label }}</div>
+                    <div class="text-caption text-medium-emphasis">{{ item.severity }} priority</div>
                   </div>
+                  <v-chip size="small" color="amber-darken-2" variant="flat">{{ item.count }}</v-chip>
                 </div>
-                <v-avatar color="indigo-darken-2" size="44">
-                  <v-icon>{{ card.icon }}</v-icon>
-                </v-avatar>
-              </v-card-text>
+              </div>
             </v-card>
+          </v-col>
+
+          <v-col cols="12" lg="4">
+            <ProgressListCard title="Mode mix" :items="modeMix" />
           </v-col>
 
           <v-col cols="12" md="6">
             <v-card class="chart-card" rounded="xl" elevation="0">
-              <v-card-title class="px-0 pt-0">Revenue by month</v-card-title>
+              <v-card-title class="px-0 pt-0">Shipments by month</v-card-title>
               <div class="chart-frame">
-                <Bar :data="revenueChartData" :options="chartOptions" />
+                <Bar :data="shipmentsChartData" :options="chartOptions" />
               </div>
             </v-card>
           </v-col>
 
           <v-col cols="12" md="6">
             <v-card class="chart-card" rounded="xl" elevation="0">
-              <v-card-title class="px-0 pt-0">Visitors over time</v-card-title>
+              <v-card-title class="px-0 pt-0">On-time delivery trend</v-card-title>
               <div class="chart-frame">
-                <Line :data="visitorsChartData" :options="lineChartOptions" />
+                <Line :data="deliveryChartData" :options="lineChartOptions" />
               </div>
             </v-card>
           </v-col>
 
           <v-col cols="12">
             <v-card class="chart-card" rounded="xl" elevation="0">
-              <v-card-title class="px-0 pt-0">Conversion trend</v-card-title>
+              <v-card-title class="px-0 pt-0">Open exceptions trend</v-card-title>
               <div class="chart-frame large">
-                <Line :data="conversionChartData" :options="areaChartOptions" />
+                <Line :data="exceptionsChartData" :options="areaChartOptions" />
               </div>
             </v-card>
           </v-col>
